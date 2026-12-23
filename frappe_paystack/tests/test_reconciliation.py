@@ -449,6 +449,21 @@ class TestTransactionLookupLogging(PaystackReconciliationTestCase):
         self.assertEqual(result["status"], "Pending")
         self.assertIn("nothing was paid", result["reason"])
 
+    def test_an_unused_reference_answered_with_400_reads_as_unpaid(self) -> None:
+        """Paystack's 400 for an unknown reference is not a failed lookup."""
+        log_name = self.log_without_transaction_id()
+
+        with patch(
+            "requests.get",
+            return_value=self.paystack_response(
+                400, {"status": False, "message": "Transaction reference not found."}
+            ),
+        ):
+            result = self.engine.reconcile_payment(log_name)
+
+        self.assertEqual(result["status"], "Pending")
+        self.assertIn("nothing was paid", result["reason"])
+
     def test_a_failed_lookup_is_logged(self) -> None:
         """An unreachable Paystack files a Failed request and stays Pending."""
         log_name = self.make_log(amount=1000, amount_paid=1000)

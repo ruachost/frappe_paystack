@@ -250,7 +250,9 @@ class ReconciliationEngine:
             reference_docname=payment_log,
         )
 
-        if response.status_code == TRANSACTION_NOT_FOUND:
+        # RNIL patch: Paystack's verify endpoint answers an unused reference with HTTP 400, not 404.
+        unused = response.status_code == 400 and "reference not found" in str(data.get("message")).lower()
+        if response.status_code == TRANSACTION_NOT_FOUND or unused:
             return None
 
         response.raise_for_status()
